@@ -44,6 +44,35 @@ client.once(Events.ClientReady, (readyClient) => {
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
+  if (interaction.isStringSelectMenu()) {
+    const [commandName] = interaction.customId.split(":");
+    const command = interaction.client.commands.get(commandName);
+
+    if (!command?.handleSelectMenu) {
+      console.warn(`No select menu handler matching ${commandName} was found.`);
+      return;
+    }
+
+    try {
+      await command.handleSelectMenu(interaction);
+    } catch (error) {
+      console.error(error);
+
+      const reply = {
+        content: "There was an error while handling this menu.",
+        flags: MessageFlags.Ephemeral,
+      };
+
+      if (interaction.replied || interaction.deferred) {
+        await interaction.followUp(reply);
+      } else {
+        await interaction.reply(reply);
+      }
+    }
+
+    return;
+  }
+
   if (!interaction.isChatInputCommand()) return;
 
   const command = interaction.client.commands.get(interaction.commandName);

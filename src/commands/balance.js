@@ -1,35 +1,12 @@
-const {
-  EmbedBuilder,
-  MessageFlags,
-  SlashCommandBuilder,
-} = require("discord.js");
+const { SlashCommandBuilder } = require("discord.js");
 const { getUser } = require("../database");
-
-function getBoostStatus(user) {
-  const now = Date.now();
-
-  if (user.boost_until <= now) {
-    return "Inactive";
-  }
-
-  const expiresAt = Math.floor(user.boost_until / 1000);
-
-  return `Active (${user.boost_multiplier}x until <t:${expiresAt}:R>)`;
-}
-
-async function sendError(interaction) {
-  const response = {
-    content: "I could not check your balance right now. Please try again.",
-    flags: MessageFlags.Ephemeral,
-  };
-
-  if (interaction.replied || interaction.deferred) {
-    await interaction.followUp(response);
-    return;
-  }
-
-  await interaction.reply(response);
-}
+const {
+  COLORS,
+  createEconomyEmbed,
+  formatBoostStatus,
+  formatNumber,
+  sendEphemeralError,
+} = require("../ui");
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -38,28 +15,25 @@ module.exports = {
   async execute(interaction) {
     try {
       const user = getUser(interaction.user.id);
-      const embed = new EmbedBuilder()
-        .setColor(0x2f8f83)
-        .setTitle("Balance")
+      const embed = createEconomyEmbed(interaction, {
+        color: COLORS.success,
+        title: ":moneybag: Wallet",
+        footer: "Earn more with /daily and /work.",
+      })
         .addFields(
           {
-            name: "Username",
-            value: interaction.user.username,
+            name: ":coin: Coins",
+            value: formatNumber(user.coins),
             inline: true,
           },
           {
-            name: "Coins",
-            value: user.coins.toLocaleString(),
+            name: ":gem: Gems",
+            value: formatNumber(user.gems),
             inline: true,
           },
           {
-            name: "Gems",
-            value: user.gems.toLocaleString(),
-            inline: true,
-          },
-          {
-            name: "Boost",
-            value: getBoostStatus(user),
+            name: ":zap: Boost",
+            value: formatBoostStatus(user),
             inline: false,
           }
         );
@@ -67,7 +41,10 @@ module.exports = {
       await interaction.reply({ embeds: [embed] });
     } catch (error) {
       console.error("Failed to run /balance:", error);
-      await sendError(interaction);
+      await sendEphemeralError(
+        interaction,
+        "I could not check your balance right now. Please try again."
+      );
     }
   },
 };

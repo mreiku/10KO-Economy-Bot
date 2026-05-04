@@ -1,22 +1,25 @@
 const shopItems = [
   {
     id: "coin_boost_24h",
+    emoji: ":zap:",
     name: "2x Coin Boost - 24 Hours",
-    cost: 20,
+    cost: 500,
     currency: "gems",
     type: "boost",
   },
   {
     id: "vip_badge",
+    emoji: ":star:",
     name: "VIP Badge",
-    cost: 50,
+    cost: 1500,
     currency: "gems",
     type: "collectible",
   },
   {
     id: "mystery_box",
+    emoji: ":package:",
     name: "Mystery Box",
-    cost: 1000,
+    cost: 5000,
     currency: "coins",
     type: "collectible",
   },

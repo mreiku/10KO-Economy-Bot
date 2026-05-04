@@ -1,20 +1,24 @@
-const {
-  EmbedBuilder,
-  MessageFlags,
-  SlashCommandBuilder,
-} = require("discord.js");
+const { SlashCommandBuilder } = require("discord.js");
 const { addCoins, getUser, setLastWork } = require("../database");
+const {
+  COLORS,
+  createEconomyEmbed,
+  formatBoostStatus,
+  formatCurrencyChange,
+  formatNumber,
+  sendEphemeralError,
+} = require("../ui");
 
-const WORK_COOLDOWN_MS = 60 * 60 * 1000;
+const WORK_COOLDOWN_MS = 5 * 60 * 1000;
 const MIN_WORK_REWARD = 50;
-const MAX_WORK_REWARD = 150;
+const MAX_WORK_REWARD = 100;
 
 const WORK_MESSAGES = [
-  "You helped organize the town market.",
-  "You repaired a batch of old tools.",
-  "You delivered supplies across the server.",
-  "You finished a shift at the coin counter.",
-  "You handled a stack of paperwork.",
+  ":shopping_bags: You helped organize the town market.",
+  ":tools: You repaired a batch of old tools.",
+  ":truck: You delivered supplies across the server.",
+  ":moneybag: You finished a shift at the coin counter.",
+  ":memo: You handled a stack of paperwork.",
 ];
 
 function getRandomReward() {
@@ -40,20 +44,6 @@ function getWorkMessage() {
   return WORK_MESSAGES[index];
 }
 
-async function sendError(interaction) {
-  const response = {
-    content: "I could not complete your work shift right now. Please try again.",
-    flags: MessageFlags.Ephemeral,
-  };
-
-  if (interaction.replied || interaction.deferred) {
-    await interaction.followUp(response);
-    return;
-  }
-
-  await interaction.reply(response);
-}
-
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("work")
@@ -66,28 +56,31 @@ module.exports = {
 
       if (user.last_work > 0 && nextWorkAt > now) {
         const nextWorkAtSeconds = Math.floor(nextWorkAt / 1000);
-        const embed = new EmbedBuilder()
-          .setColor(0xd97706)
-          .setTitle("Work")
+        const embed = createEconomyEmbed(interaction, {
+          color: COLORS.warning,
+          title: ":hourglass: Work Cooldown",
+          description: ":briefcase: You need to rest before working again.",
+          footer: "Use /daily or /shop while you wait.",
+        })
           .addFields(
             {
-              name: "Work message",
-              value: "You need to rest before working again.",
+              name: ":coin: Current coins",
+              value: formatNumber(user.coins),
+              inline: true,
+            },
+            {
+              name: ":gem: Gems",
+              value: formatNumber(user.gems),
+              inline: true,
+            },
+            {
+              name: ":hourglass: Cooldown remaining",
+              value: `<t:${nextWorkAtSeconds}:R>`,
               inline: false,
             },
             {
-              name: "Coins earned",
-              value: "0",
-              inline: true,
-            },
-            {
-              name: "New balance",
-              value: user.coins.toLocaleString(),
-              inline: true,
-            },
-            {
-              name: "Cooldown remaining",
-              value: `<t:${nextWorkAtSeconds}:R>`,
+              name: ":zap: Boost",
+              value: formatBoostStatus(user, now),
               inline: false,
             }
           );
@@ -100,32 +93,44 @@ module.exports = {
       const workMessage = getWorkMessage();
       addCoins(interaction.user.id, reward);
       const updatedUser = setLastWork(interaction.user.id, now);
+      const nextWorkAtSeconds = Math.floor((now + WORK_COOLDOWN_MS) / 1000);
 
-      const embed = new EmbedBuilder()
-        .setColor(0x2f8f83)
-        .setTitle("Work")
+      const embed = createEconomyEmbed(interaction, {
+        color: COLORS.success,
+        title: ":briefcase: Shift Complete",
+        description: workMessage,
+        footer: "Keep an eye on cooldowns with Discord's relative times.",
+      })
         .addFields(
           {
-            name: "Work message",
-            value: workMessage,
+            name: ":coin: Earned",
+            value: formatCurrencyChange(reward, "coins"),
+            inline: true,
+          },
+          {
+            name: ":moneybag: New balance",
+            value: formatNumber(updatedUser.coins),
+            inline: true,
+          },
+          {
+            name: ":hourglass: Work again",
+            value: `<t:${nextWorkAtSeconds}:R>`,
             inline: false,
           },
           {
-            name: "Coins earned",
-            value: reward.toLocaleString(),
-            inline: true,
-          },
-          {
-            name: "New balance",
-            value: updatedUser.coins.toLocaleString(),
-            inline: true,
+            name: ":zap: Boost",
+            value: formatBoostStatus(updatedUser, now),
+            inline: false,
           }
         );
 
       await interaction.reply({ embeds: [embed] });
     } catch (error) {
       console.error("Failed to run /work:", error);
-      await sendError(interaction);
+      await sendEphemeralError(
+        interaction,
+        "I could not complete your work shift right now. Please try again."
+      );
     }
   },
 };

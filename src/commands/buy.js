@@ -1,61 +1,13 @@
-const {
-  EmbedBuilder,
-  MessageFlags,
-  SlashCommandBuilder,
-} = require("discord.js");
-const {
-  addItem,
-  getUser,
-  removeCoins,
-  removeGems,
-  setBoost,
-} = require("../database");
+const { SlashCommandBuilder } = require("discord.js");
 const { getShopItem, shopItems } = require("../shopItems");
-
-const BOOST_DURATION_MS = 24 * 60 * 60 * 1000;
-const BOOST_MULTIPLIER = 2;
-
-function formatCurrency(amount, currency) {
-  return `${amount.toLocaleString()} ${currency}`;
-}
-
-function getCurrencyBalance(user, currency) {
-  if (currency === "coins") {
-    return user.coins;
-  }
-
-  if (currency === "gems") {
-    return user.gems;
-  }
-
-  throw new Error(`Unsupported currency: ${currency}`);
-}
-
-function removeCurrency(userId, currency, amount) {
-  if (currency === "coins") {
-    return removeCoins(userId, amount);
-  }
-
-  if (currency === "gems") {
-    return removeGems(userId, amount);
-  }
-
-  throw new Error(`Unsupported currency: ${currency}`);
-}
-
-async function sendError(interaction, content) {
-  const response = {
-    content,
-    flags: MessageFlags.Ephemeral,
-  };
-
-  if (interaction.replied || interaction.deferred) {
-    await interaction.followUp(response);
-    return;
-  }
-
-  await interaction.reply(response);
-}
+const { purchaseShopItem } = require("../shopPurchase");
+const {
+  COLORS,
+  createEconomyEmbed,
+  formatCurrency,
+  formatWallet,
+  sendEphemeralError,
+} = require("../ui");
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -79,72 +31,49 @@ module.exports = {
       const item = getShopItem(itemId);
 
       if (!item) {
-        await sendError(interaction, "That item is not available in the shop.");
+        await sendEphemeralError(
+          interaction,
+          "That item is not available in the shop."
+        );
         return;
       }
 
       const userId = interaction.user.id;
-      const user = getUser(userId);
-      const balance = getCurrencyBalance(user, item.currency);
+      const purchase = purchaseShopItem(userId, item);
 
-      if (balance < item.cost) {
-        await sendError(
+      if (!purchase.ok) {
+        await sendEphemeralError(
           interaction,
           `You need ${formatCurrency(item.cost, item.currency)} to buy ${item.name}.`
         );
         return;
       }
 
-      const updatedUser = removeCurrency(userId, item.currency, item.cost);
-
-      if (!updatedUser) {
-        await sendError(
-          interaction,
-          `You need ${formatCurrency(item.cost, item.currency)} to buy ${item.name}.`
-        );
-        return;
-      }
-
-      let effect = "Added to your inventory.";
-
-      if (item.id === "coin_boost_24h") {
-        const now = Date.now();
-        const boostStartsAt = Math.max(now, user.boost_until);
-        const boostUntil = boostStartsAt + BOOST_DURATION_MS;
-        setBoost(userId, boostUntil, BOOST_MULTIPLIER);
-        effect = `2x coin boost active until <t:${Math.floor(boostUntil / 1000)}:R>.`;
-      } else {
-        addItem(userId, item.id, 1);
-      }
-
-      const finalUser = getUser(userId);
-      const embed = new EmbedBuilder()
-        .setColor(0x2f8f83)
-        .setTitle("Purchase Complete")
+      const embed = createEconomyEmbed(interaction, {
+        color: COLORS.success,
+        title: ":white_check_mark: Purchase Complete",
+        description: ":shopping_cart: Your item was processed successfully.",
+        footer: "Use /inventory to view owned items.",
+      })
         .addFields(
           {
-            name: "Item",
-            value: item.name,
+            name: ":shopping_bags: Item",
+            value: `${item.emoji} ${item.name}`,
             inline: false,
           },
           {
-            name: "Cost",
+            name: ":moneybag: Cost",
             value: formatCurrency(item.cost, item.currency),
             inline: true,
           },
           {
-            name: "Coins",
-            value: finalUser.coins.toLocaleString(),
-            inline: true,
+            name: ":sparkles: Effect",
+            value: purchase.effect,
+            inline: false,
           },
           {
-            name: "Gems",
-            value: finalUser.gems.toLocaleString(),
-            inline: true,
-          },
-          {
-            name: "Effect",
-            value: effect,
+            name: ":receipt: Wallet",
+            value: formatWallet(purchase.user),
             inline: false,
           }
         );
@@ -152,7 +81,7 @@ module.exports = {
       await interaction.reply({ embeds: [embed] });
     } catch (error) {
       console.error("Failed to run /buy:", error);
-      await sendError(
+      await sendEphemeralError(
         interaction,
         "I could not complete that purchase right now. Please try again."
       );
