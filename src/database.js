@@ -49,6 +49,13 @@ const statements = {
      HAVING quantity > 0
      ORDER BY item_id`
   ),
+  getTopSurvivors: db.prepare(
+    `SELECT user_id, coins, gems
+     FROM users
+     WHERE coins > 0 OR gems > 0
+     ORDER BY coins DESC, gems DESC, user_id ASC
+     LIMIT ?`
+  ),
 };
 
 function normalizeUserId(userId) {
@@ -224,6 +231,12 @@ function getInventory(userId) {
   return statements.getInventory.all(id);
 }
 
+function getTopSurvivors(limit = 10) {
+  const rowLimit = normalizePositiveInteger(limit, "limit");
+
+  return statements.getTopSurvivors.all(rowLimit);
+}
+
 module.exports = {
   getUser,
   createUser,
@@ -236,4 +249,5 @@ module.exports = {
   setBoost,
   addItem,
   getInventory,
+  getTopSurvivors,
 };

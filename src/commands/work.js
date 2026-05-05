@@ -14,11 +14,10 @@ const MIN_WORK_REWARD = 50;
 const MAX_WORK_REWARD = 100;
 
 const WORK_MESSAGES = [
-  ":shopping_bags: You helped organize the town market.",
-  ":tools: You repaired a batch of old tools.",
-  ":truck: You delivered supplies across the server.",
-  ":moneybag: You finished a shift at the coin counter.",
-  ":memo: You handled a stack of paperwork.",
+  ":herb: You gathered berries and dry wood.",
+  ":compass: You found useful supplies near an abandoned trail.",
+  ":toolbox: You collected sticks, scrap cloth, and useful scraps.",
+  ":evergreen_tree: You searched the forest and found hidden resources.",
 ];
 
 function getRandomReward() {
@@ -46,8 +45,8 @@ function getWorkMessage() {
 
 module.exports = {
   data: new SlashCommandBuilder()
-    .setName("work")
-    .setDescription("Work to earn coins."),
+    .setName("gather")
+    .setDescription("Gather forest supplies to earn 50-100 KOCash."),
   async execute(interaction) {
     try {
       const now = Date.now();
@@ -58,18 +57,18 @@ module.exports = {
         const nextWorkAtSeconds = Math.floor(nextWorkAt / 1000);
         const embed = createEconomyEmbed(interaction, {
           color: COLORS.warning,
-          title: ":hourglass: Work Cooldown",
-          description: ":briefcase: You need to rest before working again.",
-          footer: "Use /daily or /shop while you wait.",
+          title: ":hourglass: Gather Cooldown",
+          description: ":camping: You need to rest before gathering again.",
+          footer: "Use /supply or /trader while you wait.",
         })
           .addFields(
             {
-              name: ":coin: Current coins",
+              name: ":moneybag: Current KOCash",
               value: formatNumber(user.coins),
               inline: true,
             },
             {
-              name: ":gem: Gems",
+              name: ":gem: Crystals",
               value: formatNumber(user.gems),
               inline: true,
             },
@@ -97,23 +96,23 @@ module.exports = {
 
       const embed = createEconomyEmbed(interaction, {
         color: COLORS.success,
-        title: ":briefcase: Shift Complete",
+        title: ":evergreen_tree: Gathering Complete",
         description: workMessage,
-        footer: "Keep an eye on cooldowns with Discord's relative times.",
+        footer: "The forest will be ready again soon.",
       })
         .addFields(
           {
-            name: ":coin: Earned",
+            name: ":moneybag: Gathered",
             value: formatCurrencyChange(reward, "coins"),
             inline: true,
           },
           {
-            name: ":moneybag: New balance",
+            name: ":school_satchel: KOCash stash",
             value: formatNumber(updatedUser.coins),
             inline: true,
           },
           {
-            name: ":hourglass: Work again",
+            name: ":hourglass: Gather again",
             value: `<t:${nextWorkAtSeconds}:R>`,
             inline: false,
           },
@@ -126,10 +125,10 @@ module.exports = {
 
       await interaction.reply({ embeds: [embed] });
     } catch (error) {
-      console.error("Failed to run /work:", error);
+      console.error("Failed to run /gather:", error);
       await sendEphemeralError(
         interaction,
-        "I could not complete your work shift right now. Please try again."
+        "I could not finish that gathering trip right now. Please try again."
       );
     }
   },

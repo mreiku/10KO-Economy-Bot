@@ -10,20 +10,20 @@ const {
 
 module.exports = {
   data: new SlashCommandBuilder()
-    .setName("inventory")
-    .setDescription("View your inventory."),
+    .setName("backpack")
+    .setDescription("View your survival backpack."),
   async execute(interaction) {
     try {
       const inventory = getInventory(interaction.user.id);
       const embed = createEconomyEmbed(interaction, {
         color: COLORS.info,
-        title: ":school_satchel: Inventory",
-        footer: "Use /shop to browse items.",
+        title: ":school_satchel: Backpack",
+        footer: "Use /trader to browse survival supplies.",
       });
 
       if (inventory.length === 0) {
         embed.setDescription(
-          ":open_file_folder: Your inventory is empty right now."
+          ":open_file_folder: Your backpack is empty right now."
         );
       } else {
         embed.addFields(
@@ -32,7 +32,7 @@ module.exports = {
 
             return {
               name: item ? `${item.emoji} ${item.name}` : entry.item_id,
-              value: `Quantity: ${formatNumber(entry.quantity)}`,
+              value: `Packed: ${formatNumber(entry.quantity)}`,
               inline: true,
             };
           })
@@ -40,17 +40,17 @@ module.exports = {
 
         if (inventory.length > 25) {
           embed.setFooter({
-            text: `Showing 25 of ${inventory.length} item stacks.`,
+            text: `Showing 25 of ${inventory.length} backpack stacks.`,
           });
         }
       }
 
       await interaction.reply({ embeds: [embed] });
     } catch (error) {
-      console.error("Failed to run /inventory:", error);
+      console.error("Failed to run /backpack:", error);
       await sendEphemeralError(
         interaction,
-        "I could not check your inventory right now. Please try again."
+        "I could not check your backpack right now. Please try again."
       );
     }
   },

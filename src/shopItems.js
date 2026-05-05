@@ -1,27 +1,30 @@
 const shopItems = [
   {
     id: "coin_boost_24h",
-    emoji: ":zap:",
-    name: "2x Coin Boost - 24 Hours",
+    emoji: ":four_leaf_clover:",
+    name: "Forager Charm",
+    description: "Doubles KOCash earned from /supply and /gather for 24 hours",
     cost: 500,
     currency: "gems",
-    type: "boost",
+    type: "charm",
   },
   {
     id: "vip_badge",
-    emoji: ":star:",
-    name: "VIP Badge",
+    emoji: ":military_medal:",
+    name: "Golden Survivor Badge",
+    description: "A rare badge for veteran survivors",
     cost: 1500,
     currency: "gems",
-    type: "collectible",
+    type: "badge",
   },
   {
     id: "mystery_box",
     emoji: ":package:",
-    name: "Mystery Box",
+    name: "Abandoned Crate",
+    description: "A mysterious crate found in the forest",
     cost: 5000,
     currency: "coins",
-    type: "collectible",
+    type: "crate",
   },
 ];
 

@@ -44,22 +44,33 @@ client.once(Events.ClientReady, (readyClient) => {
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
-  if (interaction.isStringSelectMenu()) {
+  if (
+    interaction.isStringSelectMenu() ||
+    interaction.isButton() ||
+    interaction.isModalSubmit()
+  ) {
     const [commandName] = interaction.customId.split(":");
     const command = interaction.client.commands.get(commandName);
+    let handlerName = "handleSelectMenu";
 
-    if (!command?.handleSelectMenu) {
-      console.warn(`No select menu handler matching ${commandName} was found.`);
+    if (interaction.isButton()) {
+      handlerName = "handleButton";
+    } else if (interaction.isModalSubmit()) {
+      handlerName = "handleModalSubmit";
+    }
+
+    if (!command?.[handlerName]) {
+      console.warn(`No component handler matching ${commandName} was found.`);
       return;
     }
 
     try {
-      await command.handleSelectMenu(interaction);
+      await command[handlerName](interaction);
     } catch (error) {
       console.error(error);
 
       const reply = {
-        content: "There was an error while handling this menu.",
+        content: "There was an error while handling this component.",
         flags: MessageFlags.Ephemeral,
       };
 

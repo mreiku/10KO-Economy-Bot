@@ -11,23 +11,22 @@ const {
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("balance")
-    .setDescription("Check your coins and gems."),
+    .setDescription("Check your KOCash and Crystals."),
   async execute(interaction) {
     try {
       const user = getUser(interaction.user.id);
       const embed = createEconomyEmbed(interaction, {
         color: COLORS.success,
-        title: ":moneybag: Wallet",
-        footer: "Earn more with /daily and /work.",
+        footer: "Earn more with /supply and /gather.",
       })
         .addFields(
           {
-            name: ":coin: Coins",
+            name: ":moneybag: KOCash",
             value: formatNumber(user.coins),
             inline: true,
           },
           {
-            name: ":gem: Gems",
+            name: ":gem: Crystals",
             value: formatNumber(user.gems),
             inline: true,
           },

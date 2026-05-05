@@ -7,6 +7,26 @@ const COLORS = {
   danger: 0xdc2626,
 };
 
+const CURRENCY_DISPLAY = {
+  coins: {
+    emoji: ":moneybag:",
+    label: "KOCash",
+  },
+  gems: {
+    emoji: ":gem:",
+    label: "Crystals",
+  },
+};
+
+function getCurrencyDisplay(currency) {
+  return (
+    CURRENCY_DISPLAY[currency] || {
+      emoji: ":moneybag:",
+      label: currency,
+    }
+  );
+}
+
 function getInteractionName(interaction) {
   return (
     interaction.member?.displayName ||
@@ -48,23 +68,23 @@ function formatNumber(amount) {
 }
 
 function formatCurrency(amount, currency) {
-  const emoji = currency === "gems" ? ":gem:" : ":coin:";
+  const { emoji, label } = getCurrencyDisplay(currency);
 
-  return `${emoji} ${formatNumber(amount)} ${currency}`;
+  return `${emoji} ${formatNumber(amount)} ${label}`;
 }
 
 function formatCurrencyChange(amount, currency) {
-  const emoji = currency === "gems" ? ":gem:" : ":coin:";
+  const { emoji, label } = getCurrencyDisplay(currency);
   const number = Number(amount);
   const prefix = number >= 0 ? "+" : "-";
 
-  return `${emoji} ${prefix}${formatNumber(Math.abs(number))} ${currency}`;
+  return `${emoji} ${prefix}${formatNumber(Math.abs(number))} ${label}`;
 }
 
 function formatWallet(user) {
   return [
-    `:coin: ${formatNumber(user.coins)} coins`,
-    `:gem: ${formatNumber(user.gems)} gems`,
+    `${CURRENCY_DISPLAY.coins.emoji} ${formatNumber(user.coins)} ${CURRENCY_DISPLAY.coins.label}`,
+    `${CURRENCY_DISPLAY.gems.emoji} ${formatNumber(user.gems)} ${CURRENCY_DISPLAY.gems.label}`,
   ].join("\n");
 }
 
@@ -89,7 +109,7 @@ function formatBoostStatus(user, now = Date.now()) {
 
   const expiresAt = Math.floor(user.boost_until / 1000);
 
-  return `:zap: ${formatMultiplier(user.boost_multiplier)}x active until <t:${expiresAt}:R>`;
+  return `:four_leaf_clover: ${formatMultiplier(user.boost_multiplier)}x KOCash boost active until <t:${expiresAt}:R>`;
 }
 
 async function sendEphemeralError(interaction, content) {
@@ -112,6 +132,7 @@ module.exports = {
   formatBoostStatus,
   formatCurrency,
   formatCurrencyChange,
+  getCurrencyDisplay,
   formatNumber,
   formatWallet,
   isBoostActive,

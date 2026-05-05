@@ -12,11 +12,11 @@ const {
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("buy")
-    .setDescription("Buy an item from the shop.")
+    .setDescription("Trade for an item from the survival trader.")
     .addStringOption((option) =>
       option
         .setName("item")
-        .setDescription("The item to buy.")
+        .setDescription("The survival item to trade for.")
         .setRequired(true)
         .addChoices(
           ...shopItems.map((item) => ({
@@ -33,7 +33,7 @@ module.exports = {
       if (!item) {
         await sendEphemeralError(
           interaction,
-          "That item is not available in the shop."
+          "That item is not available from the trader."
         );
         return;
       }
@@ -44,20 +44,20 @@ module.exports = {
       if (!purchase.ok) {
         await sendEphemeralError(
           interaction,
-          `You need ${formatCurrency(item.cost, item.currency)} to buy ${item.name}.`
+          `You need ${formatCurrency(item.cost, item.currency)} to trade for ${item.name}.`
         );
         return;
       }
 
       const embed = createEconomyEmbed(interaction, {
         color: COLORS.success,
-        title: ":white_check_mark: Purchase Complete",
-        description: ":shopping_cart: Your item was processed successfully.",
-        footer: "Use /inventory to view owned items.",
+        title: ":white_check_mark: Trade Complete",
+        description: ":handshake: The trader packed your supplies.",
+        footer: "Use /backpack to view owned supplies.",
       })
         .addFields(
           {
-            name: ":shopping_bags: Item",
+            name: ":package: Supply",
             value: `${item.emoji} ${item.name}`,
             inline: false,
           },
@@ -67,12 +67,12 @@ module.exports = {
             inline: true,
           },
           {
-            name: ":sparkles: Effect",
+            name: ":sparkles: Survival effect",
             value: purchase.effect,
             inline: false,
           },
           {
-            name: ":receipt: Wallet",
+            name: ":receipt: Supplies",
             value: formatWallet(purchase.user),
             inline: false,
           }
@@ -83,7 +83,7 @@ module.exports = {
       console.error("Failed to run /buy:", error);
       await sendEphemeralError(
         interaction,
-        "I could not complete that purchase right now. Please try again."
+        "I could not complete that trade right now. Please try again."
       );
     }
   },
